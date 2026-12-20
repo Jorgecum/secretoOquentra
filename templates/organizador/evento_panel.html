@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+
+{% block title %}{{ evento.nombre }} · Panel · Oqentra Group{% endblock %}
+{% block body_class %}surface-neutral{% endblock %}
+{% block fx_state %}off{% endblock %}
+
+{% block header %}
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="{% url 'organizador_dashboard' %}" class="brand" style="color:#0F172A;gap:0.55rem;">
+      {% include "partials/_brand_logo.html" %}
+      <strong style="font-family:var(--font-display);font-size:1.18rem;letter-spacing:-0.02em;color:#0F172A;">Amigo Secreto</strong>
+    </a>
+    <div class="header-actions">
+      <a href="{% url 'participante_acceso' evento.slug %}" class="btn btn-outline btn-sm">Ver acceso</a>
+      <a href="{% url 'organizador_dashboard' %}" class="btn btn-ghost btn-sm">← Volver</a>
+    </div>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top:1.75rem;">
+  <div class="container stack-lg">
+    <div class="stack-xs">
+      <div class="row-wrap">
+        <span class="badge badge-theme">{{ evento.tematica.nombre }}</span>
+        <span class="badge {% if evento.esta_sorteado %}badge-success{% elif evento.estado == 'suspendido' %}badge-danger{% else %}badge-warning{% endif %}">{{ evento.get_estado_display }}</span>
+      </div>
+      <h1 style="font-size:clamp(1.6rem, 4vw, 2.25rem);margin-top:0.2rem;">{{ evento.nombre }}</h1>
+      <p class="text-sm text-muted">{{ evento.grupo_institucion }} · {{ evento.fecha_hora|date:"d M Y, H:i" }} hrs{% if evento.presupuesto_sugerido %} · Presupuesto {{ evento.presupuesto_sugerido }}{% endif %}</p>
+    </div>
+
+    <!-- KPIs -->
+    <div class="grid-4">
+      <div class="card kpi-card"><span class="kpi-label">Participantes</span><span class="kpi-value tabular">{{ total_part }}</span></div>
+      <div class="card kpi-card">
+        <span class="kpi-label">Regalos abiertos</span>
+        <span class="kpi-value tabular">{{ abiertos }} <span style="font-size:1rem;color:var(--text-muted);font-family:var(--font-sans);">/ {{ total_part }}</span></span>
+        <div class="progress-track mt-1"><div class="progress-fill" style="width:{{ porcentaje }}%;"></div></div>
+      </div>
+      <div class="card kpi-card"><span class="kpi-label">Deseos</span><span class="kpi-value tabular">{{ total_deseos }}</span></div>
+      <div class="card kpi-card"><span class="kpi-label">Estado</span><span class="kpi-value" style="font-size:1.35rem;">{{ evento.get_estado_display }}</span></div>
+    </div>
+
+    <div data-tabs class="stack-md">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn" role="tab" aria-selected="{% if tab_activa == 'participantes' %}true{% else %}false{% endif %}" data-tab-target="tab-participantes">Participantes</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="{% if tab_activa == 'sorteo' %}true{% else %}false{% endif %}" data-tab-target="tab-sorteo">Exclusiones y Sorteo</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="{% if tab_activa == 'invitaciones' %}true{% else %}false{% endif %}" data-tab-target="tab-invitaciones">Invitaciones</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="{% if tab_activa == 'personalizacion' %}true{% else %}false{% endif %}" data-tab-target="tab-personalizacion">Personalización</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="{% if tab_activa == 'config' %}true{% else %}false{% endif %}" data-tab-target="tab-config">Configuración</button>
+      </div>
+
+      <!-- TAB 1: Participantes -->
+      <div id="tab-participantes" class="tab-panel stack-md" role="tabpanel" {% if tab_activa != 'participantes' %}hidden{% endif %}>
+        <div class="org-toolbar">
+          <form method="get" class="org-search-form">
+            <input type="hidden" name="tab" value="participantes">
+            <input class="input" type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre o correo...">
+          </form>
+          {% if not evento.esta_sorteado %}
+          <div class="org-toolbar-actions">
+            <button type="button" class="btn btn-outline btn-sm" data-modal-open="modal-masivo">Carga masiva</button>
+            <button type="button" class="btn btn-primary btn-sm" data-modal-open="modal-agregar">+ Agregar</button>
+          </div>
+          {% endif %}
+        </div>
+
+        {% if evento.esta_sorteado %}
+        <div class="card" style="background:var(--warning-bg);border-color:rgba(212,175,55,0.4);padding:0.85rem 1rem;">
+          <p class="text-sm"><strong>Lista bloqueada:</strong> el sorteo ya se ejecutó. Nadie puede ver a quién le tocó a los demás.</p>
+        </div>
+        {% endif %}
+
+        <div class="responsive-list">
+          <div class="list-head cols-participants-v2">
+            <span>Participante</span><span>Correo</span><span>Estado</span><span>Deseos</span><span style="text-align:right;">Acciones</span>
+          </div>
+          {% for p in participantes %}
+          <div class="part-card-compact">
+            <div class="part-line-1">
+              <strong>{{ p.nombre }}</strong>
+              {% if p.es_organizador %}<span class="badge badge-neutral">Org</span>{% endif %}
+            </div>
+            <div class="part-line-2">{{ p.correo }}{% if p.telefono_whatsapp %} · {{ p.telefono_whatsapp }}{% endif %}</div>
+            <div class="part-badges-row">
+              <div class="part-badges-inline">
+                <span class="badge {% if p.ha_ingresado %}badge-success{% else %}badge-neutral{% endif %}">{% if p.ha_ingresado %}Ingresó{% else %}Pendiente{% endif %}</span>
+                <span class="badge {% if p.ha_revelado %}badge-success{% else %}badge-warning{% endif %}">{% if p.ha_revelado %}Abrió{% else %}Sin abrir{% endif %}</span>
+              </div>
+              <span class="text-xs font-semibold text-muted tabular">{{ p.num_deseos }}/3 deseos</span>
+            </div>
+            <div class="part-actions-inline" style="justify-content:flex-end;">
+              <form method="post" style="display:inline;">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="reenviar_pin">
+                <input type="hidden" name="participante_id" value="{{ p.id }}">
+                <button type="submit" class="btn btn-outline btn-xs" title="Reenviar PIN por correo">Reenviar PIN</button>
+              </form>
+              {% if p.telefono_whatsapp %}
+              <a class="btn btn-outline btn-xs" style="color:#15803D;border-color:rgba(22,163,74,0.38);background:rgba(22,163,74,0.08);min-width:36px;padding:0 0.55rem;" target="_blank" rel="noopener" href="https://wa.me/{{ p.telefono_whatsapp|cut:' '|cut:'+' }}?text=Hola%20{{ p.nombre|urlencode }}%2C%20ingresa%20a%20{{ evento.nombre|urlencode }}%3A%20{{ url_acceso|urlencode }}" title="Enviar por WhatsApp" aria-label="Enviar por WhatsApp">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.07c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.19-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.26-.29.58-.36.77-.36h.55c.18 0 .42-.07.65.5.24.58.82 2 .89 2.14.07.15.12.32.02.51-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.12.59.17.29.75 1.24 1.61 2 1.11.99 2.04 1.3 2.33 1.44.29.15.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.39-.24.65-.14.27.1 1.69.8 1.98.94.29.15.48.22.55.34.07.12.07.69-.17 1.37z"/></svg>
+              </a>
+              {% endif %}
+              {% if not evento.esta_sorteado and not p.es_organizador %}
+              <button type="button" class="btn btn-outline btn-xs" data-edit-part data-part-id="{{ p.id }}" data-part-name="{{ p.nombre }}" data-part-email="{{ p.correo }}" data-part-phone="{{ p.telefono_whatsapp }}" title="Editar participante">Editar</button>
+              <form method="post" style="display:inline;">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="eliminar_participante">
+                <input type="hidden" name="participante_id" value="{{ p.id }}">
+                <button type="submit" class="btn btn-danger btn-xs">Quitar</button>
+              </form>
+              {% endif %}
+            </div>
+          </div>
+          {% empty %}
+          <div style="padding:2rem;text-align:center;" class="text-sm text-muted">Aún no hay participantes registrados en este evento.</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- TAB 2: Exclusiones y Sorteo -->
+      <div id="tab-sorteo" class="tab-panel stack-md" role="tabpanel" {% if tab_activa != 'sorteo' %}hidden{% endif %}>
+        <div class="grid-2" style="align-items:start;">
+          <div class="card stack-md">
+            <h2 style="font-size:1.25rem;">Reglas de exclusión</h2>
+            {% if not evento.esta_sorteado %}
+            <form method="post" class="stack-sm">
+              {% csrf_token %}
+              <input type="hidden" name="accion" value="agregar_exclusion">
+              <div class="form-grid form-grid-2">
+                <div class="field">
+                  <label>Participante A</label>
+                  <select name="participante_a" class="select">
+                    {% for p in todos_participantes %}<option value="{{ p.id }}">{{ p.nombre }}</option>{% endfor %}
+                  </select>
+                </div>
+                <div class="field">
+                  <label>No regala a B</label>
+                  <select name="participante_b" class="select">
+                    {% for p in todos_participantes %}<option value="{{ p.id }}">{{ p.nombre }}</option>{% endfor %}
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-outline btn-sm" style="width:fit-content;">+ Añadir regla</button>
+            </form>
+            {% endif %}
+            <div class="stack-xs">
+              {% for exc in exclusiones %}
+              <div class="row-between" style="padding:0.75rem 1rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-alt);">
+                <span class="text-sm"><strong>{{ exc.participante_a.nombre }}</strong> no regala a <strong>{{ exc.participante_b.nombre }}</strong></span>
+                {% if not evento.esta_sorteado %}
+                <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="eliminar_exclusion"><input type="hidden" name="exclusion_id" value="{{ exc.id }}"><button type="submit" class="btn btn-ghost btn-xs">Quitar</button></form>
+                {% endif %}
+              </div>
+              {% empty %}
+              <p class="text-sm text-muted">Sin exclusiones registradas.</p>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="card stack-md">
+            <h2 style="font-size:1.3rem;">Ejecutar sorteo</h2>
+            <p class="text-sm text-muted">Asigna un amigo secreto único respetando todas las exclusiones y bloquea la lista automáticamente.</p>
+            {% if not evento.esta_sorteado %}
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="accion" value="ejecutar_sorteo">
+              <button type="submit" class="btn btn-primary btn-lg">Ejecutar Sorteo</button>
+            </form>
+            {% else %}
+            <span class="badge badge-success" style="width:fit-content;">Sorteo ya ejecutado</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Invitaciones -->
+      <div id="tab-invitaciones" class="tab-panel stack-md" role="tabpanel" {% if tab_activa != 'invitaciones' %}hidden{% endif %}>
+        <div class="card stack-md" style="max-width:640px;">
+          <h2 style="font-size:1.3rem;">Mensaje para WhatsApp</h2>
+          <p class="text-sm text-muted">Comparte solo el enlace general. Cada participante entra con su nombre y PIN privado.</p>
+          <textarea class="textarea" rows="5" readonly>{{ mensaje_invitacion }}</textarea>
+          <div class="row-wrap">
+            <button type="button" class="btn btn-outline" data-copy="{{ mensaje_invitacion }}" data-copy-label="Mensaje copiado">Copiar mensaje</button>
+            <a class="btn btn-primary" target="_blank" rel="noopener" href="{{ wa_invitacion }}">Abrir en WhatsApp</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: Personalización -->
+      <div id="tab-personalizacion" class="tab-panel stack-md" role="tabpanel" {% if tab_activa != 'personalizacion' %}hidden{% endif %}>
+        <form method="post" enctype="multipart/form-data" class="card stack-md" style="max-width:720px;">
+          {% csrf_token %}
+          <input type="hidden" name="accion" value="personalizacion">
+          <input type="hidden" name="tema" value="{{ evento.tematica.codigo }}">
+
+          <div class="field">
+            <label>Nombre del grupo o empresa</label>
+            <input name="grupo" class="input" value="{{ evento.grupo_institucion }}">
+          </div>
+
+          <div class="stack-xs">
+            <span class="text-sm font-semibold">Temática</span>
+            <div class="theme-gallery-compact">
+              {% for t in tematicas %}
+              <button type="button" class="mini-screen-card {% if evento.tematica.codigo == t.codigo %}is-active{% endif %}" data-theme-choice="{{ t.codigo }}" aria-pressed="{% if evento.tematica.codigo == t.codigo %}true{% else %}false{% endif %}">
+                <div class="mini-screen" style="background:{{ t.color_fondo }};">
+                  <div class="mini-screen-head" style="background:{{ t.color_primario }};"><span style="font-size:0.6rem;color:#FFFFFF;font-weight:700;">{{ t.nombre }}</span></div>
+                  <div class="mini-screen-body"><span class="mini-btn" style="background:{{ t.color_acento }};color:#111827;">Abrir</span></div>
+                </div>
+                <strong class="text-sm">{{ t.nombre }}</strong>
+              </button>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Logotipo del evento</label>
+            <label class="dropzone" for="panel_logo" style="min-height:84px;flex-direction:row;gap:0.9rem;text-align:left;justify-content:flex-start;padding:0.85rem 1rem;" {% if evento.logo %}hidden{% endif %}>
+              <input id="panel_logo" type="file" name="logo" accept=".jpg,.jpeg,.png,.webp,image/*" data-preview-target="panel-logo-preview">
+              <span class="dropzone-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              </span>
+              <span class="stack-xs" style="gap:0.12rem;">
+                <strong class="text-sm">Toca para subir tu logotipo</strong>
+                <span class="text-xs text-muted">Máx. 2 MB · JPG, PNG o WEBP</span>
+              </span>
+            </label>
+            <div id="panel-logo-preview" class="dropzone-preview" {% if not evento.logo %}hidden{% endif %}>
+              <img src="{% if evento.logo %}{{ evento.logo.url }}{% endif %}" alt="Logo del evento" style="width:52px;height:52px;border-radius:10px;object-fit:cover;border:1px solid var(--border);">
+              <strong class="text-sm" data-file-name style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{% if evento.logo %}Logo actual{% else %}Logo seleccionado{% endif %}</strong>
+              {% if evento.logo %}
+              <label class="row text-xs text-muted"><input type="checkbox" name="quitar_logo" value="1"> Quitar al guardar</label>
+              {% else %}
+              <button type="button" class="btn btn-danger btn-xs" data-clear-preview="panel_logo">Quitar</button>
+              {% endif %}
+            </div>
+          </div>
+
+          <label class="switch">
+            <input type="checkbox" name="nieve_sutil" {% if evento.nieve_sutil %}checked{% endif %}>
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="text-sm font-semibold">Mostrar nieve sutil en la vista del participante</span>
+          </label>
+
+          <button type="submit" class="btn btn-primary" style="width:fit-content;">Guardar personalización</button>
+        </form>
+      </div>
+
+      <!-- TAB 5: Configuración -->
+      <div id="tab-config" class="tab-panel stack-md" role="tabpanel" {% if tab_activa != 'config' %}hidden{% endif %}>
+        <div class="card stack-md" style="max-width:640px;">
+          <div class="stack-xs">
+            <h2 style="font-size:1.3rem;">Enlace general del evento</h2>
+            <p class="text-sm text-muted">Comparte este enlace para que cada participante ingrese con su nombre y el PIN privado enviado a su correo.</p>
+          </div>
+          <div class="row-wrap">
+            <input class="input" type="text" readonly value="{{ url_acceso }}" style="flex:1;">
+            <button type="button" class="btn btn-primary" data-copy="{{ url_acceso }}" data-copy-label="Enlace copiado">Copiar enlace</button>
+          </div>
+          <div class="row-between" style="border-top:1px solid var(--border);padding-top:1rem;">
+            <a href="{% url 'evento_editar' evento.slug %}" class="btn btn-outline btn-sm">Editar datos completos</a>
+            {% if evento.estado != 'finalizado' %}
+            <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="finalizar_evento"><button type="submit" class="btn btn-danger btn-sm">Finalizar evento</button></form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Modales -->
+<div class="modal-backdrop" id="modal-agregar" hidden role="dialog" aria-modal="true" aria-labelledby="titulo-agregar">
+  <div class="modal-dialog" style="max-width:460px;">
+    <div class="modal-header">
+      <h3 id="titulo-agregar" style="font-size:1.25rem;">Agregar participante</h3>
+      <button type="button" class="btn btn-ghost btn-sm" data-modal-close aria-label="Cerrar">×</button>
+    </div>
+    <form method="post" class="stack-md">
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="agregar_participante">
+      <div class="field"><label for="part-name">Nombre completo *</label><input id="part-name" name="nombre" class="input" required placeholder="Ej. Sofía Torres"></div>
+      <div class="field"><label for="part-email">Correo electrónico *</label><input id="part-email" name="correo" class="input" type="email" required placeholder="sofia@empresa.pe"></div>
+      <div class="field"><label for="part-phone">Número de teléfono / WhatsApp</label><input id="part-phone" name="telefono" class="input" type="tel" placeholder="Ej. 987 654 321"></div>
+      <button type="submit" class="btn btn-primary btn-block">Guardar participante</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-masivo" hidden role="dialog" aria-modal="true" aria-labelledby="titulo-masivo">
+  <div class="modal-dialog" style="max-width:460px;">
+    <div class="modal-header">
+      <h3 id="titulo-masivo" style="font-size:1.25rem;">Carga masiva</h3>
+      <button type="button" class="btn btn-ghost btn-sm" data-modal-close aria-label="Cerrar">×</button>
+    </div>
+    <form method="post" class="stack-md">
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="carga_masiva">
+      <div class="field"><label>Una persona por línea (Nombre, correo, teléfono opcional)</label><textarea name="lista" class="textarea" rows="5" placeholder="Ana López, ana@empresa.pe, 987654321"></textarea></div>
+      <button type="submit" class="btn btn-primary btn-block">Importar participantes</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-editar-participante" hidden role="dialog" aria-modal="true" aria-labelledby="titulo-editar-part">
+  <div class="modal-dialog" style="max-width:460px;">
+    <div class="modal-header">
+      <h3 id="titulo-editar-part" style="font-size:1.25rem;">Editar participante</h3>
+      <button type="button" class="btn btn-ghost btn-sm" data-modal-close aria-label="Cerrar">×</button>
+    </div>
+    <form method="post" class="stack-md">
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="editar_participante">
+      <input type="hidden" id="edit-part-id" name="participante_id">
+      <div class="field"><label for="edit-part-name">Nombre completo *</label><input id="edit-part-name" name="nombre" class="input" required></div>
+      <div class="field"><label for="edit-part-email">Correo electrónico *</label><input id="edit-part-email" name="correo" class="input" type="email" required></div>
+      <div class="field"><label for="edit-part-phone">Número de teléfono / WhatsApp</label><input id="edit-part-phone" name="telefono" class="input" type="tel"></div>
+      <div class="row-wrap">
+        <button type="button" class="btn btn-outline" data-modal-close style="flex:1;">Cancelar</button>
+        <button type="submit" class="btn btn-primary" style="flex:1.4;">Guardar cambios</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

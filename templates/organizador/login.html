@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Ingresar · Organizador · Oqentra Group{% endblock %}
+{% block body_class %}surface-neutral{% endblock %}
+{% block fx_state %}off{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="org-auth-split">
+  <aside class="org-auth-brand">
+    <a href="{% url 'landing' %}" class="brand" style="color:#FFFFFF;gap:0.6rem;">
+      {% include "partials/_brand_logo.html" %}
+      <strong style="font-family:var(--font-display);font-size:1.25rem;letter-spacing:-0.02em;color:#FFFFFF;">Amigo Secreto</strong>
+    </a>
+
+    <div class="stack-md" style="max-width:420px;">
+      <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <rect x="10" y="26" width="44" height="30" rx="6" fill="rgba(255,255,255,0.12)" stroke="#E5C88B" stroke-width="1.8"/>
+        <rect x="6" y="18" width="52" height="10" rx="4" fill="rgba(255,255,255,0.18)" stroke="#E5C88B" stroke-width="1.8"/>
+        <rect x="28" y="18" width="8" height="38" fill="rgba(212,175,55,0.65)"/>
+        <path d="M32 18C26 8 15 10 19 18H32Z" stroke="#E5C88B" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M32 18C38 8 49 10 45 18H32Z" stroke="#E5C88B" stroke-width="1.8" stroke-linejoin="round"/>
+      </svg>
+      <h2 style="font-size:clamp(2rem, 3.2vw, 2.75rem);color:#FFFFFF;line-height:1.12;">Organiza tu intercambio sin papelitos.</h2>
+      <p style="color:rgba(255,255,255,0.78);font-size:0.98rem;">Administra participantes, reglas de exclusión y regalos abiertos desde un panel claro y 100% confidencial.</p>
+    </div>
+
+    <p style="font-size:0.8rem;color:rgba(255,255,255,0.62);">Temporada Navideña 2026</p>
+  </aside>
+
+  <main class="org-auth-form-pane">
+    <div class="org-auth-card stack-md">
+      <div class="stack-xs">
+        <a href="{% url 'landing' %}" class="text-xs font-semibold" style="color:#0F172A;width:fit-content;">← Volver al inicio</a>
+        <h1 style="font-size:1.85rem;margin-top:0.35rem;color:#0F172A;">Inicia sesión</h1>
+        <p class="text-sm text-muted">Accede a tu cuenta de organizador para gestionar tus eventos.</p>
+      </div>
+
+      {% if error %}
+      <div class="card" style="background:var(--danger-bg);border-color:transparent;padding:0.85rem 1rem;">
+        <p class="text-sm" style="color:var(--danger);font-weight:600;">{{ error }}</p>
+      </div>
+      {% endif %}
+
+      <form method="post" class="stack-md">
+        {% csrf_token %}
+        <div class="field">
+          <label for="id_username">Correo electrónico</label>
+          <input class="input" type="email" id="id_username" name="username" placeholder="nombre@empresa.pe" required autocomplete="email">
+        </div>
+        <div class="field">
+          <label for="id_password">Contraseña</label>
+          <input class="input" type="password" id="id_password" name="password" placeholder="••••••••" required autocomplete="current-password">
+          <span class="field-help">Si es tu primer ingreso, usa la clave temporal recibida por WhatsApp.</span>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg btn-block">Entrar a Mis Eventos</button>
+      </form>
+
+      <div style="border-top:1px solid var(--border);padding-top:1rem;text-align:center;" class="stack-xs">
+        <p class="text-sm text-muted">¿Aún no tienes cuenta de organizador?</p>
+        <a class="text-sm font-semibold" style="color:#0F172A;" target="_blank" rel="noopener" href="https://wa.me/{{ WHATSAPP_SOPORTE }}?text=Hola%20Oqentra%20Group%2C%20deseo%20adquirir%20un%20evento%20de%20Amigo%20Secreto%20Navide%C3%B1o%20por%20S%2F%2010.">Solicitar acceso por WhatsApp (S/ 10) →</a>
+        <a class="text-xs text-muted" style="margin-top:0.3rem;" href="{% url 'admin_login' %}">Acceso administrador Oqentra →</a>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}

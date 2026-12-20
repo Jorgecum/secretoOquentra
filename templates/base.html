@@ -1,0 +1,53 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es" data-theme="{% block theme %}{{ tema|default:'divertida' }}{% endblock %}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Amigo Secreto Navideño · Oqentra Group{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/themes.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}" data-fx="{% block fx_state %}{% if efectos_activos == False %}off{% else %}on{% endif %}{% endblock %}">
+  <div class="page-shell">
+    {% block header %}{% endblock %}
+
+    <main class="page-main">
+      {% block content %}{% endblock %}
+    </main>
+
+    {% block footer %}
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <strong>Amigo Secreto</strong>
+          <span class="footer-sep" aria-hidden="true">·</span>
+          <span>Oqentra Group © 2026</span>
+        </div>
+        <nav class="footer-links" aria-label="Enlaces legales y soporte">
+          <button type="button" data-modal-open="modal-terminos">Términos</button>
+          <button type="button" data-modal-open="modal-privacidad">Privacidad</button>
+          <button type="button" data-modal-open="modal-soporte">Soporte</button>
+          <a href="{% url 'admin_login' %}">Administración</a>
+        </nav>
+      </div>
+    </footer>
+    {% endblock %}
+  </div>
+
+  {% include "partials/_legal_modals.html" %}
+
+  <div id="toast-stack" class="toast-stack" role="status" aria-live="polite">
+    {% if messages %}
+      {% for message in messages %}
+        <span data-django-message hidden>{{ message }}</span>
+      {% endfor %}
+    {% endif %}
+  </div>
+
+  <script src="{% static 'js/app.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Acceso Administrativo · Oqentra Group{% endblock %}
+{% block body_class %}surface-admin{% endblock %}
+{% block fx_state %}off{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="org-auth-split is-admin">
+  <aside class="org-auth-brand">
+    <a href="{% url 'landing' %}" class="brand" style="color:#FAFAFA;">
+      <span class="brand-mark" style="background:#18181B;border:1px solid #27272A;color:#FAFAFA;" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </span>
+      <span class="brand-text">
+        <strong>Oqentra Group</strong>
+        <span class="brand-sub" style="color:#A1A1AA;">Consola B2B</span>
+      </span>
+    </a>
+
+    <div class="stack-md" style="max-width:420px;">
+      <svg width="60" height="60" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <path d="M32 8L12 16V30C12 43.2 20.5 54.4 32 58C43.5 54.4 52 43.2 52 30V16L32 8Z" fill="rgba(255,255,255,0.06)" stroke="#E4E4E7" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M23 32L29 38L42 25" stroke="#FAFAFA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h2 style="font-size:clamp(2rem, 3.2vw, 2.65rem);color:#FAFAFA;line-height:1.12;">Control comercial en un solo lugar.</h2>
+      <p style="color:#A1A1AA;font-size:0.96rem;">Gestiona organizadores, créditos de evento, conciliación de pagos y auditoría con total trazabilidad.</p>
+    </div>
+
+    <p style="font-size:0.8rem;color:#71717A;">Oqentra Group &middot; Administración SaaS</p>
+  </aside>
+
+  <main class="org-auth-form-pane">
+    <div class="org-auth-card stack-md">
+      <div class="stack-xs">
+        <a href="{% url 'landing' %}" class="text-xs font-semibold" style="color:#52525B;width:fit-content;">← Volver al sitio</a>
+        <span class="badge badge-neutral" style="width:fit-content;margin-top:0.35rem;">Acceso restringido</span>
+        <h1 style="font-family:var(--font-sans);font-size:1.7rem;font-weight:700;letter-spacing:-0.025em;color:#18181B;margin-top:0.15rem;">Panel Administrador</h1>
+        <p class="text-sm text-muted">Ingresa con tus credenciales corporativas de Oqentra Group.</p>
+      </div>
+
+      {% if error %}
+      <div class="card" style="background:var(--danger-bg);border-color:transparent;padding:0.85rem 1rem;">
+        <p class="text-sm" style="color:var(--danger);font-weight:600;">{{ error }}</p>
+      </div>
+      {% endif %}
+
+      <form method="post" class="stack-md">
+        {% csrf_token %}
+        <div class="field">
+          <label for="adm_user">Correo corporativo</label>
+          <input class="input" id="adm_user" type="email" name="username" placeholder="admin@oqentra.com" required autocomplete="email">
+        </div>
+        <div class="field">
+          <label for="adm_pass">Contraseña</label>
+          <input class="input" id="adm_pass" type="password" name="password" placeholder="••••••••" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg btn-block" style="border-radius:10px;">Ingresar al panel</button>
+      </form>
+
+      <div style="border-top:1px solid #E4E4E7;padding-top:1rem;text-align:center;">
+        <a href="{% url 'login' %}" class="text-xs text-muted" style="font-weight:600;">Ir al portal de organizadores →</a>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}

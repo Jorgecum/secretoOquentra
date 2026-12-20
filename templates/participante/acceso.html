@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Acceso · {{ evento.nombre }}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<section class="hero snow-host" style="min-height:100vh;display:flex;align-items:center;padding:2rem 0;">
+  <canvas class="snow-canvas" aria-hidden="true"></canvas>
+  <div class="container" style="max-width:440px;">
+    <div class="card stack-md" style="background:var(--surface);color:var(--text);box-shadow:var(--shadow-lg);">
+      <div class="stack-xs" style="text-align:center;">
+        {% if evento.logo %}
+        <img src="{{ evento.logo.url }}" alt="{{ evento.grupo_institucion }}" style="width:56px;height:56px;border-radius:14px;object-fit:cover;margin:0 auto 0.35rem;">
+        {% endif %}
+        <span class="badge badge-theme" style="margin-inline:auto;">{{ evento.grupo_institucion }}</span>
+        <h1 style="font-size:clamp(1.6rem, 5vw, 2rem);margin-top:0.35rem;">{{ evento.nombre }}</h1>
+        <p class="text-sm text-muted">Ingresa con tu nombre y el PIN privado que enviamos a tu correo.</p>
+      </div>
+
+      {% if error %}
+      <div class="card" style="background:var(--danger-bg);border-color:transparent;padding:0.8rem 1rem;">
+        <p class="text-sm" style="color:var(--danger);font-weight:600;">{{ error }}</p>
+      </div>
+      {% endif %}
+
+      <form method="post" class="stack-md">
+        {% csrf_token %}
+        <div class="field">
+          <label for="id_nombre">Tu nombre</label>
+          <input class="input" type="text" id="id_nombre" name="nombre" placeholder="Ej. Mateo Salazar" autocomplete="name" required>
+          <span class="field-help">No importa si escribes mayúsculas o tildes.</span>
+        </div>
+        <div class="field">
+          <label for="id_pin">PIN privado</label>
+          <input class="input" type="text" id="id_pin" name="pin" placeholder="482915" inputmode="numeric" maxlength="8" autocomplete="one-time-code" required style="letter-spacing:0.2em;font-weight:700;text-align:center;font-size:1.15rem;">
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg btn-block">Entrar al intercambio</button>
+      </form>
+
+      <div style="border-top:1px solid var(--border);padding-top:0.9rem;text-align:center;">
+        <p class="text-xs text-muted">¿No encuentras el correo con tu PIN?</p>
+        <button type="button" class="btn btn-ghost btn-sm mt-1" data-modal-open="modal-reenviar-pin">Reenviar nuevo PIN</button>
+      </div>
+    </div>
+
+    <p class="text-xs" style="text-align:center;color:var(--hero-muted);margin-top:1.15rem;">Impulsado por <strong>Oqentra Group</strong></p>
+  </div>
+</section>
+
+<div class="modal-backdrop" id="modal-reenviar-pin" hidden role="dialog" aria-modal="true">
+  <div class="modal-dialog" style="max-width:420px;">
+    <div class="modal-header">
+      <h3 style="font-size:1.25rem;">Reenviar nuevo PIN</h3>
+      <button type="button" class="btn btn-ghost btn-sm" data-modal-close aria-label="Cerrar">×</button>
+    </div>
+    <form method="post" class="stack-md">
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="reenviar_pin">
+      <div class="field">
+        <label for="resend_nombre">Escribe tu nombre completo</label>
+        <input class="input" id="resend_nombre" name="nombre" required placeholder="Ej. Mateo Salazar">
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Enviar nuevo PIN</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

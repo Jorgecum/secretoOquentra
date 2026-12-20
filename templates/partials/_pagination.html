@@ -1,0 +1,19 @@
+{% if page_obj.paginator.num_pages > 1 %}
+<div class="row" style="justify-content:center;gap:0.5rem;padding-top:0.65rem;">
+  {% if page_obj.has_previous %}
+    <a class="btn btn-outline btn-xs" href="?tab={{ tab_name }}&{{ page_param }}={{ page_obj.previous_page_number }}{% if extra_query %}&{{ extra_query }}{% endif %}">← Anterior</a>
+  {% else %}
+    <span class="btn btn-outline btn-xs" style="opacity:0.4;pointer-events:none;">← Anterior</span>
+  {% endif %}
+
+  <span class="text-xs font-semibold tabular" style="padding:0 0.5rem;">
+    Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+  </span>
+
+  {% if page_obj.has_next %}
+    <a class="btn btn-outline btn-xs" href="?tab={{ tab_name }}&{{ page_param }}={{ page_obj.next_page_number }}{% if extra_query %}&{{ extra_query }}{% endif %}">Siguiente →</a>
+  {% else %}
+    <span class="btn btn-outline btn-xs" style="opacity:0.4;pointer-events:none;">Siguiente →</span>
+  {% endif %}
+</div>
+{% endif %}

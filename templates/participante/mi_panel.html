@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Mi Panel · {{ evento.nombre }}{% endblock %}
+
+{% block header %}
+<header class="site-header">
+  <div class="container header-inner">
+    <div class="brand" style="color:var(--primary);gap:0.55rem;">
+      {% if evento.logo %}
+      <img src="{{ evento.logo.url }}" alt="{{ evento.grupo_institucion }}" style="width:32px;height:32px;border-radius:8px;object-fit:cover;">
+      {% else %}
+      {% include "partials/_brand_logo.html" %}
+      {% endif %}
+      <strong style="font-family:var(--font-display);font-size:1.05rem;color:var(--text);">{{ evento.nombre }}</strong>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="salir">
+      <button type="submit" class="btn btn-ghost btn-sm">Salir</button>
+    </form>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<section class="hero snow-host" style="padding:1.85rem 0 2.35rem;">
+  <canvas class="snow-canvas" aria-hidden="true"></canvas>
+  <div class="container stack-md">
+    <div class="stack-xs">
+      <span class="price-pill" style="width:fit-content;">Hola, {{ participante.nombre }}</span>
+      <h1 style="font-size:clamp(1.65rem, 5vw, 2.4rem);">Tu Amigo Secreto Navideño</h1>
+      <p class="text-sm" style="color:var(--hero-muted);">
+        {{ evento.fecha_hora|date:"d M Y · H:i" }} hrs
+        {% if evento.lugar %} &nbsp;|&nbsp; {{ evento.lugar }}{% endif %}
+        {% if evento.presupuesto_sugerido %} &nbsp;|&nbsp; Presupuesto <strong>{{ evento.presupuesto_sugerido }}</strong>{% endif %}
+      </p>
+    </div>
+
+    <div class="countdown" data-countdown-target="{{ evento.fecha_hora|date:'c' }}" aria-label="Cuenta regresiva">
+      <div class="countdown-box"><span class="countdown-num" data-cd="d">00</span><span class="countdown-label">Días</span></div>
+      <div class="countdown-box"><span class="countdown-num" data-cd="h">00</span><span class="countdown-label">Horas</span></div>
+      <div class="countdown-box"><span class="countdown-num" data-cd="m">00</span><span class="countdown-label">Min</span></div>
+      <div class="countdown-box"><span class="countdown-num" data-cd="s">00</span><span class="countdown-label">Seg</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:1.5rem;">
+  <div class="container-narrow stack-lg" data-tabs>
+    <div class="tabs" role="tablist" style="justify-content:center;">
+      <button type="button" class="tab-btn" role="tab" aria-selected="{% if tab_activa == 'regalo' %}true{% else %}false{% endif %}" data-tab-target="tab-mi-regalo">Mi amigo secreto</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="{% if tab_activa == 'deseos' %}true{% else %}false{% endif %}" data-tab-target="tab-mis-deseos">Mi lista de deseos</button>
+    </div>
+
+    <!-- TAB 1: Estados estrictamente excluyentes A / B -->
+    <div id="tab-mi-regalo" class="tab-panel" role="tabpanel" {% if tab_activa != 'regalo' %}hidden{% endif %}>
+      {% if not evento.esta_sorteado %}
+      <div class="card stack-sm" style="text-align:center;padding:2.5rem 1.5rem;">
+        <span class="badge badge-warning" style="margin-inline:auto;">Sorteo pendiente</span>
+        <h2 style="font-size:1.5rem;">Aún no se ha realizado el sorteo</h2>
+        <p class="text-sm text-muted">Mientras tanto, aprovecha para registrar hasta 3 deseos en la pestaña "Mi lista de deseos".</p>
+      </div>
+      {% elif not ya_revelo %}
+      <form id="reveal-form" method="post" class="card gift-stage">
+        {% csrf_token %}
+        <input type="hidden" name="accion" value="revelar">
+        <span class="badge badge-theme">Confidencial</span>
+        <h2 style="font-size:clamp(1.38rem, 4vw, 1.9rem);">Toca el regalo para descubrir a tu amigo secreto</h2>
+        <p class="text-sm text-muted" style="max-width:38ch;">Solo tú podrás ver a quién te tocó regalar este año.</p>
+
+        <button type="button" id="gift-reveal-trigger" class="gift-btn mt-1" aria-label="Tocar para abrir el regalo">
+          <span class="gift-glow-bg" aria-hidden="true"></span>
+          <span class="gift-shadow" aria-hidden="true"></span>
+          <span class="gift-lid" aria-hidden="true"><span class="gift-bow"></span></span>
+          <span class="gift-body" aria-hidden="true"></span>
+        </button>
+
+        <span class="text-xs text-muted font-semibold">Pulsa la caja para abrirla</span>
+      </form>
+      {% else %}
+      <div class="stack-md">
+        <div class="reveal-hero-card">
+          <span class="badge badge-success" style="margin-inline:auto;">¡Sorteo revelado!</span>
+          <p class="text-sm text-muted mt-2">Este año te tocó regalar a:</p>
+          <h2 style="font-size:clamp(2rem, 6.5vw, 2.9rem);color:var(--primary);margin-top:0.25rem;">{{ amigo_asignado.nombre }}</h2>
+          <p class="text-xs text-muted mt-1">Guarda el secreto hasta el día del intercambio.</p>
+          <div class="reveal-meta-footer">
+            <span><strong>Fecha:</strong> {{ evento.fecha_hora|date:"d M Y · H:i" }} hrs</span>
+            {% if evento.presupuesto_sugerido %}<span><strong>Presupuesto:</strong> {{ evento.presupuesto_sugerido }}</span>{% endif %}
+          </div>
+        </div>
+
+        <div class="stack-sm">
+          <h3 style="font-size:1.25rem;">Lista de deseos de {{ amigo_asignado.nombre }}</h3>
+          {% for d in deseos_amigo %}
+          <article class="card card-muted wish-card">
+            <div class="wish-thumb">
+              {% if d.foto %}<img src="{{ d.foto.url }}" alt="{{ d.titulo }}">{% else %}
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+              {% endif %}
+            </div>
+            <div class="stack-xs" style="flex:1;min-width:0;">
+              <strong>{{ d.titulo }}</strong>
+              {% if d.detalle_talla_color %}<span class="badge badge-neutral" style="width:fit-content;">{{ d.detalle_talla_color }}</span>{% endif %}
+              {% if d.enlace_compra %}<a href="{{ d.enlace_compra }}" target="_blank" rel="noopener" class="text-sm font-semibold" style="color:var(--primary);">Ver referencia de compra ↗</a>{% endif %}
+            </div>
+          </article>
+          {% empty %}
+          <div class="card card-muted text-sm text-muted" style="text-align:center;">{{ amigo_asignado.nombre }} aún no ha registrado deseos.</div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- TAB 2: Mi lista de deseos -->
+    <div id="tab-mis-deseos" class="tab-panel stack-md" role="tabpanel" {% if tab_activa != 'deseos' %}hidden{% endif %}>
+      <div class="card stack-sm" style="background:var(--surface-elevated);">
+        <div class="row-between">
+          <div class="stack-xs">
+            <h2 style="font-size:1.3rem;">Mi lista de deseos</h2>
+            <p class="text-sm text-muted">Registra hasta 3 opciones con foto opcional y referencia.</p>
+          </div>
+          {% if mis_deseos|length < 3 %}
+          <button type="button" class="btn btn-primary btn-sm" id="btn-nuevo-deseo" data-modal-open="modal-deseo">+ Agregar deseo</button>
+          {% endif %}
+        </div>
+        <div class="stack-xs">
+          <div class="row-between text-xs text-muted font-semibold tabular">
+            <span>{{ mis_deseos|length }} de 3 deseos registrados</span>
+            <span>Máx. 3</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:{{ deseos_pct }}%;"></div></div>
+        </div>
+      </div>
+
+      <div class="stack-sm">
+        {% for w in mis_deseos %}
+        <article class="card card-muted wish-card">
+          <div class="wish-thumb">
+            {% if w.foto %}<img src="{{ w.foto.url }}" alt="{{ w.titulo }}">{% else %}
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+            {% endif %}
+          </div>
+          <div class="stack-xs" style="flex:1;min-width:0;">
+            <strong>{{ w.titulo }}</strong>
+            {% if w.detalle_talla_color %}<span class="badge badge-neutral" style="width:fit-content;">{{ w.detalle_talla_color }}</span>{% endif %}
+            {% if w.enlace_compra %}<a href="{{ w.enlace_compra }}" target="_blank" rel="noopener" class="text-sm font-semibold" style="color:var(--primary);">Ver referencia de compra ↗</a>{% endif %}
+            <div class="row-wrap mt-1">
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                data-edit-wish
+                data-id="{{ w.id }}"
+                data-titulo="{{ w.titulo }}"
+                data-detalle="{{ w.detalle_talla_color|default:'' }}"
+                data-enlace="{{ w.enlace_compra|default:'' }}"
+                data-foto="{% if w.foto %}{{ w.foto.url }}{% endif %}"
+              >Editar</button>
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="eliminar_deseo">
+                <input type="hidden" name="deseo_id" value="{{ w.id }}">
+                <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
+              </form>
+            </div>
+          </div>
+        </article>
+        {% empty %}
+        <div class="card card-muted text-sm text-muted" style="text-align:center;">Aún no registras deseos.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="modal-backdrop" id="modal-deseo" hidden role="dialog" aria-modal="true" aria-labelledby="titulo-deseo">
+  <div class="modal-dialog" style="max-width:520px;">
+    <div class="modal-header">
+      <h3 id="titulo-deseo" style="font-size:1.3rem;">Agregar deseo</h3>
+      <button type="button" class="btn btn-ghost btn-sm" data-modal-close aria-label="Cerrar">×</button>
+    </div>
+    <form method="post" enctype="multipart/form-data" class="stack-sm">
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="guardar_deseo">
+      <input type="hidden" name="deseo_id" id="wish-id" value="">
+      <div class="field"><label for="wish-desc">¿Qué te gustaría recibir? *</label><input class="input" id="wish-desc" name="descripcion" required placeholder="Ej. Audífonos inalámbricos"></div>
+      <div class="field"><label for="wish-det">Talla, color o detalle</label><input class="input" id="wish-det" name="detalle" placeholder="Ej. Talla M · Negro mate"></div>
+      <div class="field"><label for="wish-link">Enlace de compra (opcional)</label><input class="input" id="wish-link" name="enlace" type="url" placeholder="https://..."></div>
+      <div class="field">
+        <label>Foto de referencia (opcional)</label>
+        <label class="dropzone" for="wish-photo" style="min-height:84px;flex-direction:row;gap:0.85rem;text-align:left;justify-content:flex-start;padding:0.8rem 1rem;">
+          <input id="wish-photo" name="foto" type="file" accept=".jpg,.jpeg,.png,.webp,image/*" data-preview-target="wish-photo-preview">
+          <span class="dropzone-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </span>
+          <span class="stack-xs" style="gap:0.12rem;">
+            <strong class="text-sm">Toca para subir una foto</strong>
+            <span class="text-xs text-muted">Máx. 2 MB · JPG, PNG o WEBP</span>
+          </span>
+        </label>
+        <div id="wish-photo-preview" class="dropzone-preview" hidden>
+          <img alt="Vista previa" style="width:52px;height:52px;border-radius:10px;object-fit:cover;border:1px solid var(--border);">
+          <strong class="text-sm" data-file-name style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Foto seleccionada</strong>
+          <button type="button" class="btn btn-danger btn-xs" data-clear-preview="wish-photo">Quitar</button>
+        </div>
+      </div>
+      <div class="row-wrap mt-1">
+        <button type="button" class="btn btn-outline" data-modal-close style="flex:1;">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="btn-guardar-deseo" style="flex:1.4;">Guardar deseo</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.getElementById('gift-reveal-trigger')?.addEventListener('click', function () {
+    if (this.dataset.opening === '1') return;
+    this.dataset.opening = '1';
+    this.classList.add('is-opening');
+    window.Oqentra.fireGoldenConfetti();
+    setTimeout(() => document.getElementById('reveal-form').submit(), 680);
+  });
+
+  const modalDeseo = document.getElementById('modal-deseo');
+  const tituloDeseo = document.getElementById('titulo-deseo');
+  const btnGuardarDeseo = document.getElementById('btn-guardar-deseo');
+  const wishId = document.getElementById('wish-id');
+  const wishDesc = document.getElementById('wish-desc');
+  const wishDet = document.getElementById('wish-det');
+  const wishLink = document.getElementById('wish-link');
+  const wishPhoto = document.getElementById('wish-photo');
+  const wishPreview = document.getElementById('wish-photo-preview');
+  const wishPreviewImg = wishPreview?.querySelector('img');
+  const wishPreviewName = wishPreview?.querySelector('[data-file-name]');
+
+  document.getElementById('btn-nuevo-deseo')?.addEventListener('click', () => {
+    tituloDeseo.textContent = 'Agregar deseo';
+    btnGuardarDeseo.textContent = 'Guardar deseo';
+    wishId.value = '';
+    wishDesc.value = '';
+    wishDet.value = '';
+    wishLink.value = '';
+    wishPhoto.value = '';
+    if (wishPreview) wishPreview.hidden = true;
+  });
+
+  document.querySelectorAll('[data-edit-wish]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      tituloDeseo.textContent = 'Editar deseo';
+      btnGuardarDeseo.textContent = 'Guardar cambios';
+      wishId.value = btn.dataset.id || '';
+      wishDesc.value = btn.dataset.titulo || '';
+      wishDet.value = btn.dataset.detalle || '';
+      wishLink.value = btn.dataset.enlace || '';
+      wishPhoto.value = '';
+      if (btn.dataset.foto && wishPreview && wishPreviewImg) {
+        wishPreviewImg.src = btn.dataset.foto;
+        if (wishPreviewName) wishPreviewName.textContent = 'Foto actual (opcional reemplazar)';
+        wishPreview.hidden = false;
+      } else if (wishPreview) {
+        wishPreview.hidden = true;
+      }
+      modalDeseo.hidden = false;
+      document.body.style.overflow = 'hidden';
+    });
+  });
+</script>
+{% endblock %}

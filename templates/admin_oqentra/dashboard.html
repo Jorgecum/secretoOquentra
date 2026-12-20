@@ -1,0 +1,381 @@
+{% extends "base.html" %}
+
+{% block title %}Administración · Oqentra Group{% endblock %}
+{% block body_class %}surface-admin{% endblock %}
+{% block fx_state %}off{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="admin-shell">
+  <header class="admin-topbar">
+    <div class="row">
+      <button type="button" id="admin-menu-btn" class="btn btn-ghost btn-sm" style="color:#FAFAFA;min-width:44px;padding:0;" aria-label="Abrir menú">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <strong style="font-size:0.94rem;color:#FAFAFA;">Oqentra Admin</strong>
+    </div>
+    <button type="button" class="btn btn-sm" style="background:#FAFAFA;color:#09090B;border-radius:8px;" data-modal-open="modal-crear-org">Nuevo</button>
+  </header>
+
+  <div class="admin-body">
+    <div id="admin-drawer-backdrop" class="admin-drawer-backdrop" hidden></div>
+
+    <aside id="admin-sidebar" class="admin-sidebar" aria-label="Navegación administrativa">
+      <div style="padding:0 0.5rem;">
+        <strong style="color:#FAFAFA;font-size:0.98rem;display:block;">Oqentra Group</strong>
+        <span style="font-size:0.7rem;color:#71717A;text-transform:uppercase;letter-spacing:0.08em;">Consola B2B</span>
+      </div>
+
+      <nav class="stack-xs" style="flex:1;">
+        <button type="button" class="admin-nav-btn {% if seccion_activa == 'resumen' %}is-active{% endif %}" data-admin-section="sec-resumen">Resumen comercial</button>
+        <button type="button" class="admin-nav-btn {% if seccion_activa == 'organizadores' %}is-active{% endif %}" data-admin-section="sec-organizadores">Organizadores</button>
+        <button type="button" class="admin-nav-btn {% if seccion_activa == 'eventos' %}is-active{% endif %}" data-admin-section="sec-eventos">Eventos</button>
+        <button type="button" class="admin-nav-btn {% if seccion_activa == 'pagos' %}is-active{% endif %}" data-admin-section="sec-pagos">Historial de pagos</button>
+        <button type="button" class="admin-nav-btn {% if seccion_activa == 'auditoria' %}is-active{% endif %}" data-admin-section="sec-auditoria">Auditoría</button>
+      </nav>
+
+      <div class="stack-xs" style="border-top:1px solid #27272A;padding-top:0.85rem;">
+        <button type="button" class="admin-nav-btn" data-modal-open="modal-crear-org">Crear organizador</button>
+        <a href="{% url 'logout' %}" class="admin-nav-btn">Cerrar sesión</a>
+      </div>
+    </aside>
+
+    <div class="admin-content stack-lg">
+      {% if ultimo_org_wa %}
+      <div class="card clave-card" id="clave-generada-card" data-auto-copy="{{ ultimo_org_wa.clave }}">
+        <div class="clave-card-head">
+          <div class="stack-xs" style="gap:0.2rem;min-width:0;">
+            <strong class="text-sm">{{ ultimo_org_wa.titulo|default:"Organizador creado" }}</strong>
+            <span class="text-xs text-muted">Clave temporal: <code style="font-weight:700;font-size:0.9rem;color:#065F46;user-select:all;">{{ ultimo_org_wa.clave }}</code></span>
+          </div>
+          <button type="button" class="btn btn-ghost btn-xs clave-card-close" id="clave-card-close" aria-label="Cerrar">×</button>
+        </div>
+        <div class="clave-card-actions">
+          <button type="button" class="btn btn-primary btn-xs btn-block" data-copy="{{ ultimo_org_wa.clave }}" data-copy-label="Clave temporal copiada">Copiar clave</button>
+          <button type="button" class="btn btn-outline btn-xs btn-block" data-copy="{{ ultimo_org_wa.mensaje }}" data-copy-label="Mensaje copiado">Copiar mensaje</button>
+          <a class="btn btn-wa btn-xs btn-block clave-card-wa" target="_blank" rel="noopener" href="{{ ultimo_org_wa.wa_url }}">Enviar por WhatsApp</a>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- 1. Resumen comercial -->
+      <section id="sec-resumen" class="admin-panel stack-lg" {% if seccion_activa != 'resumen' %}hidden{% endif %}>
+        <div class="admin-sec-head row-between">
+          <div>
+            <h1 class="admin-sec-title">Resumen comercial</h1>
+            <p class="admin-sec-sub">Ingresos, operación y actividad reciente.</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" style="border-radius:8px;" data-modal-open="modal-crear-org">Crear organizador</button>
+        </div>
+
+        <div class="grid-4">
+          <div class="card kpi-card"><span class="kpi-label">Ingresos</span><span class="kpi-value tabular" style="font-family:var(--font-sans);font-weight:700;">S/ {{ ingresos_total }}</span></div>
+          <div class="card kpi-card"><span class="kpi-label">Eventos activos</span><span class="kpi-value tabular" style="font-family:var(--font-sans);font-weight:700;">{{ eventos_activos }}</span></div>
+          <div class="card kpi-card"><span class="kpi-label">Organizadores</span><span class="kpi-value tabular" style="font-family:var(--font-sans);font-weight:700;">{{ total_orgs }}</span></div>
+          <div class="card kpi-card"><span class="kpi-label">Ticket único</span><span class="kpi-value tabular" style="font-family:var(--font-sans);font-weight:700;">S/ 10</span></div>
+        </div>
+
+        <div class="admin-overview-grid">
+          <div class="card stack-sm">
+            <div class="row-between" style="gap:0.75rem;flex-wrap:wrap;">
+              <div>
+                <h2 style="font-family:var(--font-sans);font-size:1rem;font-weight:650;">Venta semanal (S/)</h2>
+                <span class="text-xs text-muted tabular">{{ mes_label }} · Total del rango: <strong>S/ {{ total_rango }}</strong></span>
+              </div>
+              <form method="get" class="chart-filter">
+                <input type="hidden" name="tab" value="resumen">
+                <div class="chart-filter-dates">
+                  <input type="date" name="desde" value="{{ fecha_desde }}" class="input input-date-sm" aria-label="Fecha desde" onclick="try{this.showPicker&&this.showPicker()}catch(e){}">
+                  <input type="date" name="hasta" value="{{ fecha_hasta }}" class="input input-date-sm" aria-label="Fecha hasta" onclick="try{this.showPicker&&this.showPicker()}catch(e){}">
+                </div>
+                <div class="chart-filter-actions">
+                  <button type="submit" class="btn btn-primary btn-xs">Filtrar</button>
+                  {% if filtro_fechas_activo %}
+                  <a href="{% url 'admin_dashboard' %}?tab=resumen" class="btn btn-ghost btn-xs">Limpiar</a>
+                  {% endif %}
+                </div>
+              </form>
+            </div>
+            <div class="chart-shell" style="--cols:{{ semanas|length }};">
+              <div class="chart-y"><span>{{ max_monto|floatformat:0 }}</span><span></span><span></span><span></span><span>0</span></div>
+              <div class="chart-plot">
+                {% for s in semanas %}
+                <div class="chart-col">
+                  <span class="chart-val">{% if s.monto > 0 %}S/ {{ s.monto|floatformat:0 }}{% else %}—{% endif %}</span>
+                  <div class="chart-bar {% if s.es_actual %}is-current{% endif %} {% if s.monto == 0 %}is-empty{% endif %}" style="height:{{ s.altura }}%;" data-tooltip="{{ s.label }} · S/ {{ s.monto }}"></div>
+                </div>
+                {% endfor %}
+              </div>
+              <div class="chart-x-row">
+                {% for s in semanas %}<span>{{ s.label }}</span>{% endfor %}
+              </div>
+            </div>
+          </div>
+
+          <div class="card stack-sm">
+            <h2 style="font-family:var(--font-sans);font-size:1rem;font-weight:650;">Actividad reciente</h2>
+            <div class="activity-feed">
+              {% for a in actividad_reciente %}
+              <div class="activity-item">
+                <span class="activity-dot" aria-hidden="true"></span>
+                <div class="stack-xs" style="gap:0.15rem;min-width:0;">
+                  <span class="text-sm"><strong>{{ a.accion }}</strong> · {{ a.entidad_tipo }}</span>
+                  <span class="text-xs text-muted">{{ a.detalle }}</span>
+                  <span class="text-xs text-muted tabular">{{ a.creado_en|date:"d M · H:i" }}</span>
+                </div>
+              </div>
+              {% empty %}
+              <p class="text-sm text-muted">Sin movimientos registrados aún.</p>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Organizadores -->
+      <section id="sec-organizadores" class="admin-panel stack-md" {% if seccion_activa != 'organizadores' %}hidden{% endif %}>
+        <div class="admin-sec-head row-between">
+          <div>
+            <h1 class="admin-sec-title">Organizadores</h1>
+            <p class="admin-sec-sub">Cuentas activas, créditos y accesos.</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" style="border-radius:8px;" data-modal-open="modal-crear-org">Crear organizador</button>
+        </div>
+        <form method="get"><input type="hidden" name="tab" value="organizadores"><input class="input" type="search" name="q_org" value="{{ q_org }}" placeholder="Buscar por nombre o correo..." style="max-width:360px;"></form>
+
+        <div class="responsive-list">
+          <div class="list-head cols-organizers"><span>Organizador</span><span>Correo</span><span>Créditos</span><span>Eventos</span><span style="text-align:right;">Acciones</span></div>
+          {% for o in organizadores %}
+          <div class="adm-card">
+            <div class="adm-only-mobile">
+              <div class="adm-row-top">
+                <div><strong class="text-sm">{{ o.nombre_completo }}</strong><span class="adm-sub" style="display:block;">{{ o.correo }}</span></div>
+                <span class="badge badge-info tabular">{{ o.creditos_disponibles }} créd. · {{ o.num_eventos }} ev.</span>
+              </div>
+              <div class="adm-org-actions" style="grid-template-columns:1fr 1fr 1fr;">
+                <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="sumar_credito"><input type="hidden" name="organizador_id" value="{{ o.id }}"><button type="submit" class="btn btn-primary btn-xs btn-block">+1 Crédito</button></form>
+                <button type="button" class="btn btn-outline btn-xs btn-block" data-edit-org data-org-id="{{ o.id }}" data-org-name="{{ o.nombre_completo }}" data-org-email="{{ o.correo }}" data-org-phone="{{ o.telefono_whatsapp }}" data-org-activo="{% if o.activo %}1{% else %}0{% endif %}">Editar</button>
+                <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="resetear_clave"><input type="hidden" name="organizador_id" value="{{ o.id }}"><button type="submit" class="btn btn-outline btn-xs btn-block">Clave</button></form>
+              </div>
+            </div>
+            <div class="adm-only-desktop cols-organizers">
+              <strong>{{ o.nombre_completo }}</strong>
+              <span class="text-sm text-muted">{{ o.correo }}</span>
+              <span class="badge badge-info tabular" style="width:fit-content;">{{ o.creditos_disponibles }}</span>
+              <span class="text-sm font-semibold tabular">{{ o.num_eventos }}</span>
+              <div class="list-actions">
+                <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="sumar_credito"><input type="hidden" name="organizador_id" value="{{ o.id }}"><button type="submit" class="btn btn-primary btn-xs">+1 Crédito</button></form>
+                <button type="button" class="btn btn-outline btn-xs" data-edit-org data-org-id="{{ o.id }}" data-org-name="{{ o.nombre_completo }}" data-org-email="{{ o.correo }}" data-org-phone="{{ o.telefono_whatsapp }}" data-org-activo="{% if o.activo %}1{% else %}0{% endif %}">Editar</button>
+                <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="resetear_clave"><input type="hidden" name="organizador_id" value="{{ o.id }}"><button type="submit" class="btn btn-outline btn-xs">Clave temp.</button></form>
+              </div>
+            </div>
+          </div>
+          {% empty %}
+          <div style="padding:2rem;text-align:center;" class="text-sm text-muted">No hay organizadores registrados todavía.</div>
+          {% endfor %}
+        </div>
+        {% include "partials/_pagination.html" with page_obj=organizadores tab_name="organizadores" page_param="page_org" %}
+      </section>
+
+      <!-- 3. Eventos -->
+      <section id="sec-eventos" class="admin-panel stack-md" {% if seccion_activa != 'eventos' %}hidden{% endif %}>
+        <div class="admin-sec-head">
+          <h1 class="admin-sec-title">Eventos</h1>
+          <p class="admin-sec-sub">Intercambios registrados y su estado actual.</p>
+        </div>
+        <form method="get" class="row-wrap">
+          <input type="hidden" name="tab" value="eventos">
+          <input class="input" type="search" name="q_ev" value="{{ q_ev }}" placeholder="Buscar evento u organizador..." style="flex:1;min-width:220px;">
+          <select name="estado_ev" class="select" style="width:auto;min-width:170px;" onchange="this.form.submit()">
+            <option value="">Todos los estados</option>
+            <option value="pendiente" {% if estado_ev == 'pendiente' %}selected{% endif %}>Pendiente</option>
+            <option value="sorteado" {% if estado_ev == 'sorteado' %}selected{% endif %}>Sorteado</option>
+            <option value="finalizado" {% if estado_ev == 'finalizado' %}selected{% endif %}>Finalizado</option>
+            <option value="suspendido" {% if estado_ev == 'suspendido' %}selected{% endif %}>Suspendido</option>
+          </select>
+        </form>
+        <div class="responsive-list">
+          <div class="list-head cols-events"><span>Evento</span><span>Organizador</span><span>Temática</span><span>Part.</span><span>Estado</span><span style="text-align:right;">Acción</span></div>
+          {% for ev in eventos %}
+          <div class="adm-card">
+            <div class="adm-only-mobile">
+              <div class="adm-row-top">
+                <div><strong class="text-sm">{{ ev.nombre }}</strong><span class="adm-sub" style="display:block;">{{ ev.organizador.nombre_completo }} · {{ ev.tematica.nombre }}</span></div>
+                <span class="badge {% if ev.estado == 'suspendido' %}badge-danger{% elif ev.esta_sorteado %}badge-success{% else %}badge-warning{% endif %}">{{ ev.get_estado_display }}</span>
+              </div>
+              <div class="adm-row-bot">
+                <span class="text-xs text-muted tabular">{{ ev.num_participantes }} part.</span>
+                <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="toggle_suspender"><input type="hidden" name="evento_id" value="{{ ev.id }}"><button type="submit" class="btn {% if ev.estado == 'suspendido' %}btn-secondary{% else %}btn-danger{% endif %} btn-xs">{% if ev.estado == 'suspendido' %}Reactivar{% else %}Suspender{% endif %}</button></form>
+              </div>
+            </div>
+            <div class="adm-only-desktop cols-events">
+              <strong>{{ ev.nombre }}</strong>
+              <span class="text-sm text-muted">{{ ev.organizador.nombre_completo }}</span>
+              <span class="badge badge-neutral" style="width:fit-content;">{{ ev.tematica.nombre }}</span>
+              <span class="text-sm font-semibold tabular">{{ ev.num_participantes }}</span>
+              <span class="badge {% if ev.estado == 'suspendido' %}badge-danger{% elif ev.esta_sorteado %}badge-success{% else %}badge-warning{% endif %}" style="width:fit-content;">{{ ev.get_estado_display }}</span>
+              <div class="list-actions">
+                <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="toggle_suspender"><input type="hidden" name="evento_id" value="{{ ev.id }}"><button type="submit" class="btn {% if ev.estado == 'suspendido' %}btn-secondary{% else %}btn-danger{% endif %} btn-xs">{% if ev.estado == 'suspendido' %}Reactivar{% else %}Suspender{% endif %}</button></form>
+              </div>
+            </div>
+          </div>
+          {% empty %}
+          <div style="padding:2rem;text-align:center;" class="text-sm text-muted">No hay eventos registrados todavía.</div>
+          {% endfor %}
+        </div>
+        {% include "partials/_pagination.html" with page_obj=eventos tab_name="eventos" page_param="page_ev" %}
+      </section>
+
+      <!-- 4. Historial de pagos -->
+      <section id="sec-pagos" class="admin-panel stack-md" {% if seccion_activa != 'pagos' %}hidden{% endif %}>
+        <div class="admin-sec-head">
+          <h1 class="admin-sec-title">Historial de pagos</h1>
+          <p class="admin-sec-sub">Recargas de créditos de evento (S/ 10).</p>
+        </div>
+        <div class="responsive-list">
+          <div class="list-head cols-payments"><span>Fecha</span><span>Organizador</span><span>Monto</span><span>Nota</span><span>Estado</span></div>
+          {% for p in pagos %}
+          <div class="adm-card">
+            <div class="adm-only-mobile">
+              <div class="adm-row-top" style="align-items:center;">
+                <div><strong class="text-sm">{{ p.organizador.nombre_completo }}</strong><span class="adm-sub" style="display:block;">{{ p.creado_en|date:"d M Y" }} · {{ p.nota|default:p.metodo_pago }}</span></div>
+                <div style="text-align:right;"><strong class="text-sm tabular">S/ {{ p.monto }}</strong><span class="badge badge-success" style="display:inline-flex;margin-top:0.2rem;">{{ p.get_estado_display }}</span></div>
+              </div>
+            </div>
+            <div class="adm-only-desktop cols-payments">
+              <span class="text-sm tabular">{{ p.creado_en|date:"d M Y" }}</span>
+              <strong>{{ p.organizador.nombre_completo }}</strong>
+              <span class="text-sm font-semibold tabular">S/ {{ p.monto }}</span>
+              <span class="text-sm text-muted">{{ p.nota|default:p.metodo_pago }}</span>
+              <span class="badge badge-success" style="width:fit-content;">{{ p.get_estado_display }}</span>
+            </div>
+          </div>
+          {% empty %}
+          <div style="padding:2rem;text-align:center;" class="text-sm text-muted">Sin pagos registrados aún.</div>
+          {% endfor %}
+        </div>
+        {% include "partials/_pagination.html" with page_obj=pagos tab_name="pagos" page_param="page_pago" %}
+      </section>
+
+      <!-- 5. Auditoría -->
+      <section id="sec-auditoria" class="admin-panel stack-md" {% if seccion_activa != 'auditoria' %}hidden{% endif %}>
+        <div class="admin-sec-head">
+          <h1 class="admin-sec-title">Auditoría</h1>
+          <p class="admin-sec-sub">Movimientos y cambios registrados en la plataforma.</p>
+        </div>
+        <div class="audit-list">
+          <div class="list-head cols-audit"><span>Fecha / hora</span><span>Actor</span><span>Acción</span><span>Entidad</span><span>Detalle</span></div>
+          {% for a in auditoria %}
+          <div class="audit-row">
+            <div class="adm-only-mobile audit-tl-item">
+              <span class="audit-dot {% if 'suspendido' in a.accion %}is-danger{% elif 'Crédito' in a.accion or 'creado' in a.accion or 'reactivado' in a.accion or 'ejecutado' in a.accion %}is-success{% elif 'Clave' in a.accion or 'editado' in a.accion %}is-warning{% else %}is-neutral{% endif %}" aria-hidden="true"></span>
+              <div class="audit-tl-body">
+                <div class="audit-tl-head">
+                  <span class="audit-action {% if 'suspendido' in a.accion %}is-danger{% elif 'Crédito' in a.accion or 'creado' in a.accion or 'reactivado' in a.accion or 'ejecutado' in a.accion %}is-success{% elif 'Clave' in a.accion or 'editado' in a.accion %}is-warning{% else %}is-neutral{% endif %}">{{ a.accion }}</span>
+                  <span class="audit-time tabular">{{ a.creado_en|date:"d M · H:i" }}</span>
+                </div>
+                <p class="audit-detail">{{ a.detalle }}</p>
+                <div class="audit-meta">{{ a.actor_nombre }} · {{ a.entidad_tipo }}</div>
+              </div>
+            </div>
+            <div class="adm-only-desktop cols-audit">
+              <span class="audit-time tabular">{{ a.creado_en|date:"d M Y · H:i" }}</span>
+              <strong class="text-sm">{{ a.actor_nombre }}</strong>
+              <span class="audit-action-inline {% if 'suspendido' in a.accion %}is-danger{% elif 'Crédito' in a.accion or 'creado' in a.accion or 'reactivado' in a.accion or 'ejecutado' in a.accion %}is-success{% elif 'Clave' in a.accion or 'editado' in a.accion %}is-warning{% else %}is-neutral{% endif %}">
+                <span class="audit-dot {% if 'suspendido' in a.accion %}is-danger{% elif 'Crédito' in a.accion or 'creado' in a.accion or 'reactivado' in a.accion or 'ejecutado' in a.accion %}is-success{% elif 'Clave' in a.accion or 'editado' in a.accion %}is-warning{% else %}is-neutral{% endif %}" aria-hidden="true"></span>
+                {{ a.accion }}
+              </span>
+              <span class="audit-meta-inline">{{ a.entidad_tipo }}</span>
+              <span class="text-sm text-muted">{{ a.detalle }}</span>
+            </div>
+          </div>
+          {% empty %}
+          <div style="padding:2rem;text-align:center;" class="text-sm text-muted">Sin registros de auditoría aún.</div>
+          {% endfor %}
+        </div>
+        {% include "partials/_pagination.html" with page_obj=auditoria tab_name="auditoria" page_param="page_aud" %}
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Crear Organizador -->
+<div class="modal-backdrop" id="modal-crear-org" hidden role="dialog" aria-modal="true" aria-labelledby="titulo-crear-org">
+  <div class="modal-dialog" style="max-width:520px;">
+    <div class="modal-header">
+      <div>
+        <h3 id="titulo-crear-org" style="font-family:var(--font-sans);font-size:1.2rem;font-weight:700;">Crear organizador</h3>
+        <p class="text-xs text-muted mt-1">Activa la cuenta con +1 crédito (S/ 10) y genera su clave temporal.</p>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" data-modal-close aria-label="Cerrar">×</button>
+    </div>
+    <form method="post" class="stack-sm">
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="crear_organizador">
+      <div class="field"><label for="org-name">Nombre completo *</label><input class="input" id="org-name" name="nombre" required placeholder="Ej. Mariana Delgado"></div>
+      <div class="field"><label for="org-email">Correo electrónico *</label><input class="input" id="org-email" name="correo" type="email" required placeholder="mariana@empresa.pe"></div>
+      <div class="field"><label for="org-phone">Teléfono / WhatsApp</label><input class="input" id="org-phone" name="telefono" type="tel" placeholder="Ej. 987 654 321"></div>
+      <div class="field"><label for="org-pass">Clave temporal</label><input class="input" id="org-pass" name="clave_temporal" value="{{ clave_sugerida }}" style="font-family:monospace;font-weight:700;"></div>
+      <button type="submit" class="btn btn-primary btn-block mt-1">Crear organizador (+1 crédito)</button>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Editar Organizador -->
+<div class="modal-backdrop" id="modal-editar-org" hidden role="dialog" aria-modal="true" aria-labelledby="titulo-editar-org">
+  <div class="modal-dialog" style="max-width:480px;">
+    <div class="modal-header">
+      <div>
+        <h3 id="titulo-editar-org" style="font-family:var(--font-sans);font-size:1.2rem;font-weight:700;">Editar organizador</h3>
+        <p class="text-xs text-muted mt-1">Actualiza nombre, correo, WhatsApp o estado de la cuenta.</p>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" data-modal-close aria-label="Cerrar">×</button>
+    </div>
+    <form method="post" class="stack-sm">
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="editar_organizador">
+      <input type="hidden" id="edit-org-id" name="organizador_id">
+      <div class="field"><label for="edit-org-name">Nombre completo *</label><input class="input" id="edit-org-name" name="nombre" required></div>
+      <div class="field"><label for="edit-org-email">Correo electrónico *</label><input class="input" id="edit-org-email" name="correo" type="email" required></div>
+      <div class="field"><label for="edit-org-phone">Teléfono / WhatsApp</label><input class="input" id="edit-org-phone" name="telefono" type="tel"></div>
+      <label class="switch mt-1">
+        <input type="checkbox" id="edit-org-activo" name="activo" checked>
+        <span class="switch-track" aria-hidden="true"></span>
+        <span class="text-sm font-semibold">Cuenta activa</span>
+      </label>
+      <div class="row-wrap mt-2">
+        <button type="button" class="btn btn-outline" data-modal-close style="flex:1;">Cancelar</button>
+        <button type="submit" class="btn btn-primary" style="flex:1.4;">Guardar cambios</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const card = document.getElementById('clave-generada-card');
+    if (!card) return;
+    let dismissed = false;
+    const hideCard = () => {
+      if (dismissed) return;
+      dismissed = true;
+      card.style.opacity = '0';
+      card.style.transform = 'translateY(-6px)';
+      setTimeout(() => card.remove(), 220);
+    };
+    const timer = setTimeout(hideCard, 10000);
+    document.getElementById('clave-card-close')?.addEventListener('click', () => {
+      clearTimeout(timer);
+      hideCard();
+    });
+    document.querySelectorAll('[data-admin-section]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        clearTimeout(timer);
+        hideCard();
+      });
+    });
+  })();
+</script>
+{% endblock %}

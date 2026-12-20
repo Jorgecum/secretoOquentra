@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}{% if evento %}Editar evento{% else %}Crear nuevo evento{% endif %} · Oqentra Group{% endblock %}
+{% block body_class %}surface-neutral{% endblock %}
+{% block fx_state %}off{% endblock %}
+
+{% block header %}
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="{% url 'organizador_dashboard' %}" class="brand" style="color:#0F172A;gap:0.55rem;">
+      {% include "partials/_brand_logo.html" %}
+      <strong style="font-family:var(--font-display);font-size:1.18rem;letter-spacing:-0.02em;color:#0F172A;">Amigo Secreto</strong>
+    </a>
+    <a href="{% url 'organizador_dashboard' %}" class="btn btn-ghost btn-sm">← Volver</a>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top:1.75rem;">
+  <div class="container-narrow stack-md">
+    <div class="stack-xs">
+      <h1 style="font-size:clamp(1.6rem, 4vw, 2.2rem);">{% if evento %}Editar "{{ evento.nombre }}"{% else %}Configura tu intercambio{% endif %}</h1>
+      <p class="text-sm text-muted">{% if evento %}Actualiza los detalles generales de tu evento.{% else %}Al crear un evento se descuenta 1 crédito de tu cuenta.{% endif %}</p>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="card stack-md">
+      {% csrf_token %}
+      <input type="hidden" name="tema" value="{{ evento.tematica.codigo|default:'divertida' }}">
+
+      <div class="form-grid form-grid-2">
+        <div class="field"><label for="id_nombre">Nombre del intercambio *</label><input class="input" id="id_nombre" name="nombre" required value="{{ evento.nombre|default:'' }}" placeholder="Ej. Intercambio Fin de Año"></div>
+        <div class="field"><label for="id_grupo">Grupo o institución *</label><input class="input" id="id_grupo" name="grupo" required value="{{ evento.grupo_institucion|default:'' }}" placeholder="Ej. Equipo Marketing"></div>
+        <div class="field"><label for="id_fecha">Fecha y hora *</label><input class="input" id="id_fecha" type="datetime-local" name="fecha_hora" required value="{% if evento %}{{ evento.fecha_hora|date:'Y-m-d\TH:i' }}{% endif %}"></div>
+        <div class="field"><label for="id_presupuesto">Presupuesto sugerido</label><input class="input" id="id_presupuesto" name="presupuesto" value="{{ evento.presupuesto_sugerido|default:'' }}" placeholder="Ej. S/ 50 – S/ 70"></div>
+        <div class="field"><label for="id_lugar">Lugar</label><input class="input" id="id_lugar" name="lugar" value="{{ evento.lugar|default:'' }}" placeholder="Ej. Oficina San Isidro"></div>
+        <div class="field"><label for="id_mapa">Enlace de mapa (opcional)</label><input class="input" id="id_mapa" type="url" name="link_mapa" value="{{ evento.enlace_mapa|default:'' }}" placeholder="https://maps.google.com/..."></div>
+        <div class="field"><label for="id_limite">Fecha límite de deseos</label><input class="input" id="id_limite" type="date" name="fecha_limite_deseos" value="{% if evento and evento.fecha_limite_deseos %}{{ evento.fecha_limite_deseos|date:'Y-m-d' }}{% endif %}"></div>
+        <div class="field" style="grid-column:1 / -1;">
+          <label>Logotipo opcional</label>
+          <label class="dropzone" for="id_logo" style="min-height:92px;flex-direction:row;gap:0.9rem;text-align:left;justify-content:flex-start;padding:0.9rem 1.1rem;" {% if evento.logo %}hidden{% endif %}>
+            <input id="id_logo" type="file" name="logo" accept=".jpg,.jpeg,.png,.webp,image/*" data-preview-target="logo-preview-box">
+            <span class="dropzone-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            </span>
+            <span class="stack-xs" style="gap:0.15rem;">
+              <strong class="text-sm">Toca para subir tu logotipo o arrástralo aquí</strong>
+              <span class="text-xs text-muted">Máx. 2 MB · JPG, PNG o WEBP (cuadrado recomendado)</span>
+            </span>
+          </label>
+          <div id="logo-preview-box" class="dropzone-preview" {% if not evento.logo %}hidden{% endif %}>
+            <img src="{% if evento.logo %}{{ evento.logo.url }}{% endif %}" alt="Vista previa del logo" style="width:56px;height:56px;border-radius:12px;object-fit:cover;border:1px solid var(--border);">
+            <div class="stack-xs" style="flex:1;min-width:0;gap:0.15rem;">
+              <strong class="text-sm" data-file-name style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{% if evento.logo %}Logo actual{% else %}Logo seleccionado{% endif %}</strong>
+              <span class="text-xs text-muted">Así se verá en el encabezado del evento</span>
+            </div>
+            <button type="button" class="btn btn-danger btn-xs" data-clear-preview="id_logo">Quitar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="id_mensaje">Mensaje personalizado</label>
+        <textarea class="textarea" id="id_mensaje" name="mensaje" placeholder="¡Bienvenidos al intercambio! Registren hasta 3 deseos.">{{ evento.mensaje_personalizado|default:'' }}</textarea>
+      </div>
+
+      {% if not evento %}
+      <label class="switch">
+        <input type="checkbox" name="organizador_participa" checked>
+        <span class="switch-track" aria-hidden="true"></span>
+        <span class="text-sm font-semibold">Yo también participo en el sorteo</span>
+      </label>
+      {% endif %}
+
+      <div class="stack-xs">
+        <span class="text-sm font-semibold">Temática visual del evento</span>
+        <div class="theme-gallery-compact">
+          <button type="button" class="mini-screen-card {% if evento.tematica.codigo == 'clasica' %}is-active{% endif %}" data-theme-choice="clasica" aria-pressed="{% if evento.tematica.codigo == 'clasica' %}true{% else %}false{% endif %}">
+            <div class="mini-screen" style="background:#FFFBF5;">
+              <div class="mini-screen-head" style="background:linear-gradient(135deg,#7F1D1D,#991B1B,#6B1515);"><span style="font-size:0.62rem;color:#E5C88B;font-weight:700;">Clásica</span></div>
+              <div class="mini-screen-body" style="padding:0.7rem 0.85rem;">
+                <div style="display:flex;flex-direction:column;gap:0.35rem;align-items:flex-start;">
+                  <span style="width:54px;height:6px;border-radius:99px;background:#E7E5E4;"></span>
+                  <span class="mini-btn" style="background:#881337;color:#FFFFFF;">Abrir</span>
+                </div>
+                <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                  <rect x="10" y="26" width="44" height="30" rx="6" fill="#881337"/>
+                  <rect x="6" y="18" width="52" height="10" rx="4" fill="#6B1515"/>
+                  <rect x="28" y="18" width="8" height="38" fill="#D4AF37"/>
+                  <path d="M32 18C26 8 15 10 19 18H32Z" stroke="#D4AF37" stroke-width="3.2" stroke-linejoin="round"/>
+                  <path d="M32 18C38 8 49 10 45 18H32Z" stroke="#D4AF37" stroke-width="3.2" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+            <strong class="text-sm">Navidad Clásica</strong>
+          </button>
+
+          <button type="button" class="mini-screen-card {% if evento.tematica.codigo == 'elegante' %}is-active{% endif %}" data-theme-choice="elegante" aria-pressed="{% if evento.tematica.codigo == 'elegante' %}true{% else %}false{% endif %}">
+            <div class="mini-screen" style="background:#121214;">
+              <div class="mini-screen-head" style="background:#1C1C20;"><span style="font-size:0.62rem;color:#E5C88B;font-weight:700;">Elegante</span></div>
+              <div class="mini-screen-body" style="padding:0.7rem 0.85rem;">
+                <div style="display:flex;flex-direction:column;gap:0.35rem;align-items:flex-start;">
+                  <span style="width:54px;height:6px;border-radius:99px;background:#27272A;"></span>
+                  <span class="mini-btn" style="background:#C8A96A;color:#121214;">Abrir</span>
+                </div>
+                <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                  <rect x="10" y="26" width="44" height="30" rx="6" fill="#C8A96A"/>
+                  <rect x="6" y="18" width="52" height="10" rx="4" fill="#E5C88B"/>
+                  <rect x="28" y="18" width="8" height="38" fill="#FFF4D6"/>
+                  <path d="M32 18C26 8 15 10 19 18H32Z" stroke="#FFF4D6" stroke-width="3.2" stroke-linejoin="round"/>
+                  <path d="M32 18C38 8 49 10 45 18H32Z" stroke="#FFF4D6" stroke-width="3.2" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+            <strong class="text-sm">Navidad Elegante</strong>
+          </button>
+
+          <button type="button" class="mini-screen-card {% if not evento or evento.tematica.codigo == 'divertida' %}is-active{% endif %}" data-theme-choice="divertida" aria-pressed="{% if not evento or evento.tematica.codigo == 'divertida' %}true{% else %}false{% endif %}">
+            <div class="mini-screen" style="background:#FFFFFF;">
+              <div class="mini-screen-head" style="background:linear-gradient(135deg,#047857,#065F46);"><span style="font-size:0.62rem;color:#FFFFFF;font-weight:700;">Divertida</span></div>
+              <div class="mini-screen-body" style="padding:0.7rem 0.85rem;">
+                <div style="display:flex;flex-direction:column;gap:0.35rem;align-items:flex-start;">
+                  <span style="width:54px;height:6px;border-radius:99px;background:#E5E7EB;"></span>
+                  <span class="mini-btn" style="background:#E11D48;color:#FFFFFF;">Abrir</span>
+                </div>
+                <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                  <rect x="10" y="26" width="44" height="30" rx="6" fill="#E11D48"/>
+                  <rect x="6" y="18" width="52" height="10" rx="4" fill="#BE123C"/>
+                  <rect x="28" y="18" width="8" height="38" fill="#FCD34D"/>
+                  <path d="M32 18C26 8 15 10 19 18H32Z" stroke="#FCD34D" stroke-width="3.2" stroke-linejoin="round"/>
+                  <path d="M32 18C38 8 49 10 45 18H32Z" stroke="#FCD34D" stroke-width="3.2" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+            <strong class="text-sm">Navidad Divertida</strong>
+          </button>
+
+          <button type="button" class="mini-screen-card {% if evento.tematica.codigo == 'corporativa' %}is-active{% endif %}" data-theme-choice="corporativa" aria-pressed="{% if evento.tematica.codigo == 'corporativa' %}true{% else %}false{% endif %}">
+            <div class="mini-screen" style="background:#F8FAFC;">
+              <div class="mini-screen-head" style="background:#0F172A;"><span style="font-size:0.62rem;color:#F8FAFC;font-weight:700;">Corporativa</span></div>
+              <div class="mini-screen-body" style="padding:0.7rem 0.85rem;">
+                <div style="display:flex;flex-direction:column;gap:0.35rem;align-items:flex-start;">
+                  <span style="width:54px;height:6px;border-radius:99px;background:#CBD5E1;"></span>
+                  <span class="mini-btn" style="background:#0F172A;color:#FFFFFF;">Abrir</span>
+                </div>
+                <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                  <rect x="10" y="26" width="44" height="30" rx="6" fill="#334155"/>
+                  <rect x="6" y="18" width="52" height="10" rx="4" fill="#0F172A"/>
+                  <rect x="28" y="18" width="8" height="38" fill="#C8A96A"/>
+                  <path d="M32 18C26 8 15 10 19 18H32Z" stroke="#C8A96A" stroke-width="3.2" stroke-linejoin="round"/>
+                  <path d="M32 18C38 8 49 10 45 18H32Z" stroke="#C8A96A" stroke-width="3.2" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+            <strong class="text-sm">Navidad Corporativa</strong>
+          </button>
+        </div>
+      </div>
+
+      <div class="row-between" style="border-top:1px solid var(--border);padding-top:1rem;">
+        <a href="{% url 'organizador_dashboard' %}" class="btn btn-ghost">Cancelar</a>
+        <button type="submit" class="btn btn-primary btn-lg">{% if evento %}Guardar cambios{% else %}Guardar evento{% endif %}</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

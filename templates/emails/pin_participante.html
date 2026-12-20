@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tu PIN privado · {{ evento.nombre }}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F4F4F5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#18181B;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F4F4F5;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:520px;background-color:#FFFFFF;border-radius:18px;overflow:hidden;border:1px solid #E4E4E7;box-shadow:0 8px 28px -12px rgba(0,0,0,0.12);">
+
+          <!-- Encabezado con el color de la temática del evento -->
+          <tr>
+            <td align="center" style="background-color:{{ color_primario }};border-bottom:2px solid {{ color_acento }};padding:32px 24px 26px;color:#FFFFFF;">
+              <!-- Regalito PNG inline (compatible con Gmail móvil y escritorio) -->
+              <img src="{{ icon_src }}" width="52" height="52" alt="Regalo" style="display:block;border:0;outline:none;margin:0 auto 10px;">
+              <div style="font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:{{ color_eyebrow }};">
+                Amigo Secreto · Oqentra Group
+              </div>
+              <h1 style="margin:10px 0 4px;font-size:24px;line-height:1.2;font-weight:700;color:#FFFFFF;">
+                {{ evento.nombre }}
+              </h1>
+              <p style="margin:0;font-size:13px;color:#FFFFFF;opacity:0.86;">
+                {{ evento.grupo_institucion }}
+              </p>
+            </td>
+          </tr>
+
+          <!-- Cuerpo principal -->
+          <tr>
+            <td style="padding:30px 28px 24px;">
+              <p style="margin:0 0 12px;font-size:16px;font-weight:600;color:#18181B;">
+                ¡Hola, {{ participante.nombre }}!
+              </p>
+              <p style="margin:0 0 22px;font-size:14px;line-height:1.6;color:#52525B;">
+                Ya estás dentro del intercambio navideño. Usa tu nombre y este PIN privado para ingresar, descubrir a tu amigo secreto y registrar hasta 3 deseos.
+              </p>
+
+              <!-- Caja destacada del PIN -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:24px;">
+                <tr>
+                  <td align="center" style="background-color:#FAFAFA;border:2px dashed {{ color_acento }};border-radius:14px;padding:22px 16px;">
+                    <div style="font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#71717A;margin-bottom:8px;">
+                      Este es tu PIN privado
+                    </div>
+                    <div style="text-align:center;">
+                      <span style="display:inline-block;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:36px;font-weight:800;letter-spacing:0.24em;text-indent:0.24em;color:{{ color_pin }};line-height:1.1;user-select:all;-webkit-user-select:all;cursor:pointer;">{{ pin }}</span>
+                    </div>
+                    <div style="font-size:12px;color:#71717A;margin-top:8px;">
+                      Toca el código para seleccionarlo y copiarlo · No lo compartas
+                    </div>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Botón principal -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:8px;">
+                <tr>
+                  <td align="center">
+                    <a href="{{ url_acceso }}" target="_blank" rel="noopener" style="display:inline-block;background-color:{{ color_btn_bg }};color:{{ color_btn_txt }};text-decoration:none;font-size:15px;font-weight:700;padding:14px 32px;border-radius:999px;">
+                      Ir al intercambio →
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Pie -->
+          <tr>
+            <td align="center" style="background-color:#FAFAFA;border-top:1px solid #E4E4E7;padding:18px 24px;font-size:12px;color:#71717A;line-height:1.5;">
+              Organizado por <strong style="color:#18181B;">{{ evento.grupo_institucion }}</strong><br>
+              Impulsado por <strong style="color:#18181B;">Oqentra Group</strong>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
